@@ -1,6 +1,6 @@
 # bulkRNA / 公共基础层（bulk-rna-base）：`bulkRNA_image_plan.md` 第一节。
 # 不装 tidyverse 元包；CRAN 子包 + 生存基础 survival + 报告与常用作图扩展。
-# 版本对齐仓库根目录 docker_version.txt；其余包用 remotes::install_version 固定当前 CRAN 版本。
+# 版本对齐仓库根目录 docker_version.txt；knitr + rmarkdown 用 install.packages 与基础镜像 R 及 CRAN 解析一致；其余包用 remotes::install_version 固定版本。
 # 系统依赖与 ggplot-Plotting 对齐，便于 kableExtra / Hmisc / Cairo 等编译与绘图。
 #
 # 构建示例：
@@ -11,7 +11,7 @@ FROM quay.io/1733295510/base-image:V1
 
 LABEL maintainer="1733295510 <1733295510@qq.com>"
 LABEL org.opencontainers.image.title="bulkRNA-Base"
-LABEL org.opencontainers.image.description="Bulk RNA common CRAN stack: tidy core (no tidyverse meta), ggplot2, tables, knitr, survival; pins per docker_version.txt."
+LABEL org.opencontainers.image.description="Bulk RNA common CRAN stack: ggplot2, tables, knitr, rmarkdown, survival; pins per docker_version.txt."
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
@@ -41,6 +41,7 @@ RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org', ask
   nc <- if (is.na(nc) || nc < 1L) 1L else nc; \
   options(Ncpus = nc); \
   repos <- 'https://cloud.r-project.org'; \
+  install.packages(c('knitr', 'rmarkdown'), repos = repos, ask = FALSE); \
   remotes::install_version('stringi', '1.8.7', repos = repos, upgrade = 'never'); \
   remotes::install_version('data.table', '1.17.6', repos = repos, upgrade = 'never'); \
   remotes::install_version('dplyr', '1.1.4', repos = repos, upgrade = 'never'); \
@@ -57,7 +58,6 @@ RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org', ask
   remotes::install_version('ggrepel', '0.9.6', repos = repos, upgrade = 'never'); \
   remotes::install_version('ggridges', '0.5.7', repos = repos, upgrade = 'never'); \
   remotes::install_version('ggsci', '4.1.0', repos = repos, upgrade = 'never'); \
-  remotes::install_version('knitr', '1.50', repos = repos, upgrade = 'never'); \
   remotes::install_version('kableExtra', '1.4.0', repos = repos, upgrade = 'never'); \
   remotes::install_version('Hmisc', '5.2-4', repos = repos, upgrade = 'never'); \
   remotes::install_version('magrittr', '2.0.4', repos = repos, upgrade = 'never'); \
@@ -75,6 +75,8 @@ RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org', ask
   }); \
   cat('bulk-rna-base OK: dplyr', as.character(packageVersion('dplyr')), \
       ' ggplot2', as.character(packageVersion('ggplot2')), \
+      ' knitr', as.character(packageVersion('knitr')), \
+      ' rmarkdown', as.character(packageVersion('rmarkdown')), \
       ' survival', as.character(packageVersion('survival')), '\n')"
 
 WORKDIR /work
