@@ -1,7 +1,8 @@
 # bulkRNA / 公共基础层（bulk-rna-base）：`bulkRNA_image_plan.md` 第一节。
 # 不装 tidyverse 元包；CRAN 子包 + 生存基础 survival + 报告与常用作图扩展。
+# 另含最小 Bioconductor 切片：**preprocessCore**、**sva**（GEO 芯片去批次 Quarto：ComBat + 分位数归一化），与 R 4.4.x → **Bioconductor 3.20** 对齐（同 bulkrna-Bioc / bulkrna-WGCNA）。
 # 版本对齐仓库根目录 docker_version.txt；knitr + rmarkdown 用 install.packages 与基础镜像 R 及 CRAN 解析一致；其余包用 remotes::install_version 固定版本。
-# 系统依赖与 ggplot-Plotting 对齐，便于 kableExtra / Hmisc / Cairo 等编译与绘图。
+# 系统依赖与 ggplot-Plotting 对齐，便于 kableExtra / Hmisc / Cairo 等编译与绘图；gfortran 供部分 Bioc 包源码编译。
 #
 # 构建示例：
 #   cd /home/ubuntu/zhaoyiran/TOOL-Dockerfile/bulkRNA/bulkrna-Base
@@ -11,7 +12,7 @@ FROM quay.io/1733295510/base-image:V1.1
 
 LABEL maintainer="1733295510 <1733295510@qq.com>"
 LABEL org.opencontainers.image.title="bulkRNA-Base"
-LABEL org.opencontainers.image.description="Bulk RNA common CRAN stack: ggplot2, tables, knitr, rmarkdown, survival; pins per docker_version.txt."
+LABEL org.opencontainers.image.description="Bulk RNA common stack: CRAN (ggplot2, dplyr, knitr, rmarkdown, survival, …) + Bioc preprocessCore/sva for batch correction; pins per docker_version.txt."
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
@@ -23,6 +24,7 @@ ENV R_INSTALL_NCPUS=${R_INSTALL_NCPUS}
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
+    gfortran \
     cmake \
     libcairo2-dev \
     libcurl4-openssl-dev \
@@ -69,14 +71,31 @@ RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org', ask
   remotes::install_version('rstatix', '0.7.3', repos = repos, upgrade = 'never'); \
   remotes::install_version('ggVennDiagram', '1.5.7', repos = repos, upgrade = 'never'); \
   remotes::install_version('gridExtra', '2.3', repos = repos, upgrade = 'never'); \
-  remotes::install_version('vcd', '1.4-13', repos = repos, upgrade = 'never')" && \
-    R -e "suppressPackageStartupMessages({ \
+  remotes::install_version('vcd', '1.4-13', repos = repos, upgrade = 'never')"
+
+RUN R -e "nc <- suppressWarnings(as.integer(Sys.getenv('R_INSTALL_NCPUS', '4'))); \
+  nc <- if (is.na(nc) || nc < 1L) 1L else nc; \
+  options(Ncpus = nc); \
+  remotes::install_version('BiocManager', '1.30.27', repos = 'https://cloud.r-project.org', upgrade = 'never')"
+
+RUN R -e "nc <- suppressWarnings(as.integer(Sys.getenv('R_INSTALL_NCPUS', '4'))); \
+  nc <- if (is.na(nc) || nc < 1L) 1L else nc; \
+  options(Ncpus = nc); \
+  repos <- BiocManager::repositories(version = '3.20'); \
+  repos['CRAN'] <- 'https://cloud.r-project.org'; \
+  options(repos = repos); \
+  BiocManager::install(c('preprocessCore', 'sva'), version = '3.20', ask = FALSE, update = FALSE, Ncpus = nc)"
+
+RUN R -e "suppressPackageStartupMessages({ \
     library(dplyr); library(ggplot2); library(data.table); library(survival); \
+    library(preprocessCore); library(sva); \
   }); \
   cat('bulk-rna-base OK: dplyr', as.character(packageVersion('dplyr')), \
       ' ggplot2', as.character(packageVersion('ggplot2')), \
       ' knitr', as.character(packageVersion('knitr')), \
       ' rmarkdown', as.character(packageVersion('rmarkdown')), \
-      ' survival', as.character(packageVersion('survival')), '\n')"
+      ' survival', as.character(packageVersion('survival')), \
+      ' preprocessCore', as.character(packageVersion('preprocessCore')), \
+      ' sva', as.character(packageVersion('sva')), '\n')"
 
 WORKDIR /work
