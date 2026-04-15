@@ -8,11 +8,11 @@
 #   cd /home/ubuntu/zhaoyiran/TOOL-Dockerfile/bulkRNA/bulkrna-Base
 #   docker build -t quay.io/1733295510/bulk-rna-base:v1 .
 
-FROM quay.io/1733295510/base-image:V1.1
+FROM quay.io/1733295510/bulkrna_base_bioconductor:V1
 
 LABEL maintainer="1733295510 <1733295510@qq.com>"
 LABEL org.opencontainers.image.title="bulkRNA-Base"
-LABEL org.opencontainers.image.description="Bulk RNA common stack: CRAN (ggplot2, dplyr, knitr, rmarkdown, survival, …) + Bioc preprocessCore/sva for batch correction; pins per docker_version.txt."
+LABEL org.opencontainers.image.description="Bulk RNA common CRAN stack: ggplot2, tables, knitr, rmarkdown, survival; pins per docker_version.txt."
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
@@ -24,7 +24,6 @@ ENV R_INSTALL_NCPUS=${R_INSTALL_NCPUS}
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-    gfortran \
     cmake \
     libcairo2-dev \
     libcurl4-openssl-dev \
@@ -71,31 +70,14 @@ RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org', ask
   remotes::install_version('rstatix', '0.7.3', repos = repos, upgrade = 'never'); \
   remotes::install_version('ggVennDiagram', '1.5.7', repos = repos, upgrade = 'never'); \
   remotes::install_version('gridExtra', '2.3', repos = repos, upgrade = 'never'); \
-  remotes::install_version('vcd', '1.4-13', repos = repos, upgrade = 'never')"
-
-RUN R -e "nc <- suppressWarnings(as.integer(Sys.getenv('R_INSTALL_NCPUS', '4'))); \
-  nc <- if (is.na(nc) || nc < 1L) 1L else nc; \
-  options(Ncpus = nc); \
-  remotes::install_version('BiocManager', '1.30.27', repos = 'https://cloud.r-project.org', upgrade = 'never')"
-
-RUN R -e "nc <- suppressWarnings(as.integer(Sys.getenv('R_INSTALL_NCPUS', '4'))); \
-  nc <- if (is.na(nc) || nc < 1L) 1L else nc; \
-  options(Ncpus = nc); \
-  repos <- BiocManager::repositories(version = '3.20'); \
-  repos['CRAN'] <- 'https://cloud.r-project.org'; \
-  options(repos = repos); \
-  BiocManager::install(c('preprocessCore', 'sva'), version = '3.20', ask = FALSE, update = FALSE, Ncpus = nc)"
-
-RUN R -e "suppressPackageStartupMessages({ \
+  remotes::install_version('vcd', '1.4-13', repos = repos, upgrade = 'never')" && \
+    R -e "suppressPackageStartupMessages({ \
     library(dplyr); library(ggplot2); library(data.table); library(survival); \
-    library(preprocessCore); library(sva); \
   }); \
   cat('bulk-rna-base OK: dplyr', as.character(packageVersion('dplyr')), \
       ' ggplot2', as.character(packageVersion('ggplot2')), \
       ' knitr', as.character(packageVersion('knitr')), \
       ' rmarkdown', as.character(packageVersion('rmarkdown')), \
-      ' survival', as.character(packageVersion('survival')), \
-      ' preprocessCore', as.character(packageVersion('preprocessCore')), \
-      ' sva', as.character(packageVersion('sva')), '\n')"
+      ' survival', as.character(packageVersion('survival')), '\n')"
 
 WORKDIR /work
